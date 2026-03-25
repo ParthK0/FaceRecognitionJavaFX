@@ -1,7 +1,7 @@
 # 🎓 Facial Recognition Based Smart Attendance System
 
 > A complete Java-based attendance management system using deep learning face recognition with a professional Swing GUI interface.
-
+  
 ![Java](https://img.shields.io/badge/Java-17-orange) ![OpenCV](https://img.shields.io/badge/OpenCV-4.9.0-blue) ![Maven](https://img.shields.io/badge/Maven-3.8+-red) ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue)
 
 ---
