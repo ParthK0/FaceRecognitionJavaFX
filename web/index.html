@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherFace AI - Smart Attendance Platform</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i data-lucide="scan-face"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>AetherFace<span>.ai</span></h2>
+                    <p>Enterprise Attendance</p>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#camera" class="nav-item" data-page="camera">
+                    <i data-lucide="camera"></i>
+                    <span>Live AI Camera</span>
+                    <span class="live-badge">LIVE</span>
+                </a>
+                <a href="#students" class="nav-item" data-page="students">
+                    <i data-lucide="users"></i>
+                    <span>Student Roster</span>
+                </a>
+                <a href="#reports" class="nav-item" data-page="reports">
+                    <i data-lucide="file-text"></i>
+                    <span>Reports & Logs</span>
+                </a>
+            </nav>
+
+            <div class="system-status">
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <div class="status-info">
+                        <span class="status-title">System Status</span>
+                        <span class="status-sub">Hikari Pool & VectorCache Active</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Offline Alert Banner -->
+            <div class="offline-banner" id="offline-banner" style="display: none;">
+                <i data-lucide="wifi-off"></i>
+                <span>Backend REST API Offline (localhost:8080). Automatic retries active...</span>
+                <button class="btn btn-secondary btn-sm" onclick="loadDashboardData()">Retry Connection</button>
+            </div>
+
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard Overview</h1>
+                    <p id="page-subtitle">Real-time biometric attendance metrics</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-emerald" id="btn-open-register">
+                        <i data-lucide="user-plus"></i>
+                        <span>Register Student</span>
+                    </button>
+                    <button class="btn btn-secondary" id="btn-refresh">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>Sync Data</span>
+                    </button>
+                    <button class="btn btn-primary" id="btn-export-csv">
+                        <i data-lucide="download"></i>
+                        <span>Export CSV</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Page 1: Dashboard -->
+            <section id="page-dashboard" class="page-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Total Enrolled Students</span>
+                            <div class="stat-icon cyan"><i data-lucide="user-check"></i></div>
+                        </div>
+                        <div class="stat-value" id="val-total-students">--</div>
+                        <div class="stat-footer positive">
+                            <i data-lucide="trending-up"></i>
+                            <span>Active in Database</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Face Embeddings Cached</span>
+                            <div class="stat-icon purple"><i data-lucide="cpu"></i></div>
+                        </div>
+                        <div class="stat-value" id="val-total-embeddings">--</div>
+                        <div class="stat-footer positive">
+                            <i data-lucide="zap"></i>
+                            <span>VectorIndexCache Sub-1ms</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Attendance Marked Today</span>
+                            <div class="stat-icon emerald"><i data-lucide="check-circle-2"></i></div>
+                        </div>
+                        <div class="stat-value" id="val-attendance-today">--</div>
+                        <div class="stat-footer positive">
+                            <i data-lucide="shield-check"></i>
+                            <span>Anti-Spoof Verified</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-banner">
+                    <div class="banner-content">
+                        <h3><i data-lucide="sparkles"></i> Deep Learning Smart Attendance Active</h3>
+                        <p>Powered by OpenCV SSD Caffe Face Detector, 128D FaceNet Embeddings, and AES-256-GCM Biometric Security.</p>
+                    </div>
+                    <button class="btn btn-emerald" onclick="switchPage('camera')">
+                        <i data-lucide="video"></i> Launch Live AI Stream
+                    </button>
+                </div>
+
+                <!-- Recent Attendance Table -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3><i data-lucide="clock"></i> Recent Attendance Records</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Course</th>
+                                    <th>Time</th>
+                                    <th>Verification</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-recent-attendance">
+                                <tr><td colspan="5" class="text-center text-muted">Loading live attendance data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Page 2: Live AI Camera Feed -->
+            <section id="page-camera" class="page-section">
+                <div class="camera-grid">
+                    <div class="glass-card camera-viewport-card">
+                        <div class="card-header">
+                            <div class="viewport-title">
+                                <i data-lucide="webcam"></i>
+                                <span>High-Definition Web AI Stream</span>
+                            </div>
+                            <div class="camera-controls">
+                                <button class="btn btn-emerald" id="btn-start-cam"><i data-lucide="play"></i> Start Stream</button>
+                                <button class="btn btn-danger" id="btn-stop-cam" disabled><i data-lucide="square"></i> Stop</button>
+                            </div>
+                        </div>
+
+                        <div class="video-container">
+                            <video id="webcam-video" autoplay playsinline muted></video>
+                            <canvas id="overlay-canvas"></canvas>
+                            
+                            <div class="camera-telemetry" id="cam-telemetry">
+                                <span><i data-lucide="activity"></i> <span id="telemetry-fps">0 FPS</span></span>
+                                <span><i data-lucide="zap"></i> <span id="telemetry-latency">-- ms</span></span>
+                            </div>
+
+                            <div class="video-placeholder" id="video-placeholder">
+                                <i data-lucide="video-off"></i>
+                                <p>Camera Stream Offline</p>
+                                <span>Click "Start Stream" to initialize browser WebRTC camera capture</span>
+                            </div>
+
+                            <div class="recognition-toast" id="rec-toast">
+                                <div class="toast-icon"><i data-lucide="shield-check"></i></div>
+                                <div class="toast-info">
+                                    <h4 id="toast-name">Student Name</h4>
+                                    <p id="toast-meta">Match Confidence: 98.4% | Live Verified</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card camera-sidebar-card">
+                        <div class="card-header">
+                            <h3><i data-lucide="activity"></i> Recognition Log Feed</h3>
+                        </div>
+                        <div class="log-stream" id="log-stream">
+                            <div class="log-entry system">
+                                <span class="time">Now</span>
+                                <span class="msg">AI Recognition Engine Initialized</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Page 3: Student Roster -->
+            <section id="page-students" class="page-section">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3><i data-lucide="users"></i> Registered Student Directory</h3>
+                        <div class="header-tools">
+                            <div class="search-box">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="search-students" placeholder="Search student name or roll number...">
+                            </div>
+                            <button class="btn btn-emerald btn-sm" onclick="openRegisterModal()">
+                                <i data-lucide="plus"></i> Add Student
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Full Name</th>
+                                    <th>Roll Number</th>
+                                    <th>Department / Course</th>
+                                    <th>Account Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-students">
+                                <tr><td colspan="5" class="text-center text-muted">Loading students...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Page 4: Reports -->
+            <section id="page-reports" class="page-section">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3><i data-lucide="file-text"></i> Daily Attendance Reports</h3>
+                        <button class="btn btn-primary" onclick="triggerCsvExport()">
+                            <i data-lucide="download-cloud"></i> Download Full CSV Report
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Log ID</th>
+                                    <th>Student Name</th>
+                                    <th>Course</th>
+                                    <th>Timestamp</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-reports-attendance">
+                                <tr><td colspan="5" class="text-center text-muted">Loading reports...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Student Registration Modal -->
+    <div class="modal-backdrop" id="modal-register" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i data-lucide="user-plus"></i> Register Student & Capture Biometrics</h3>
+                <button class="btn-close" id="btn-close-modal" type="button"><i data-lucide="x"></i></button>
+            </div>
+            <form id="form-register-student">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="reg-name">Full Name *</label>
+                        <input type="text" id="reg-name" required placeholder="e.g. Alex Johnson">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-roll">Roll / Student ID *</label>
+                        <input type="text" id="reg-roll" required placeholder="e.g. CS2025-042">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-course">Department / Course</label>
+                        <select id="reg-course">
+                            <option value="Computer Science">Computer Science & Engineering</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Data Science">Data Science & AI</option>
+                            <option value="Electronics & Communication">Electronics & Communication</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" placeholder="student@university.edu">
+                    </div>
+                </div>
+
+                <div class="biometric-capture-box">
+                    <div class="capture-header">
+                        <span>Biometric Face Vector Snapshot Capture</span>
+                        <span class="snapshot-counter" id="snapshot-counter">0 / 5 Snapshots</span>
+                    </div>
+                    <div class="capture-preview-container">
+                        <video id="modal-webcam" autoplay playsinline muted></video>
+                        <div class="modal-placeholder" id="modal-cam-placeholder">
+                            <i data-lucide="camera"></i>
+                            <span>Click "Open Camera" to capture facial snapshots</span>
+                        </div>
+                    </div>
+                    <div class="snapshots-strip" id="snapshots-strip">
+                        <!-- Captured thumbnails appear here -->
+                    </div>
+                    <div class="capture-actions">
+                        <button type="button" class="btn btn-secondary" id="btn-modal-cam-start"><i data-lucide="video"></i> Open Camera</button>
+                        <button type="button" class="btn btn-emerald" id="btn-modal-capture" disabled><i data-lucide="camera"></i> Take Snapshot</button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-register">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-register" disabled><i data-lucide="check"></i> Save Student & Vectors</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
