@@ -80,23 +80,57 @@ public class DatabaseConfig {
     }
 
     /**
-     * Get database username
+     * Get database username (environment variable DB_USER takes precedence)
      */
     public static String getUsername() {
+        String envUser = System.getenv("DB_USER");
+        if (envUser != null && !envUser.trim().isEmpty()) {
+            return envUser;
+        }
         return properties.getProperty("db.username", DEFAULT_USERNAME);
     }
 
     /**
-     * Get database password
+     * Get database password (environment variable DB_PASS takes precedence)
      */
     public static String getPassword() {
+        String envPass = System.getenv("DB_PASS");
+        if (envPass != null) {
+            return envPass;
+        }
         return properties.getProperty("db.password", DEFAULT_PASSWORD);
     }
 
     /**
-     * Get database name
+     * Get database host (environment variable DB_HOST takes precedence)
+     */
+    public static String getHost() {
+        String envHost = System.getenv("DB_HOST");
+        if (envHost != null && !envHost.trim().isEmpty()) {
+            return envHost;
+        }
+        return properties.getProperty("db.host", DEFAULT_HOST);
+    }
+
+    /**
+     * Get database port (environment variable DB_PORT takes precedence)
+     */
+    public static String getPort() {
+        String envPort = System.getenv("DB_PORT");
+        if (envPort != null && !envPort.trim().isEmpty()) {
+            return envPort;
+        }
+        return properties.getProperty("db.port", DEFAULT_PORT);
+    }
+
+    /**
+     * Get database name (environment variable DB_NAME takes precedence)
      */
     public static String getDatabase() {
+        String envDb = System.getenv("DB_NAME");
+        if (envDb != null && !envDb.trim().isEmpty()) {
+            return envDb;
+        }
         return properties.getProperty("db.database", DEFAULT_DATABASE);
     }
 

@@ -1,6 +1,8 @@
 package com.myapp.util;
 
 import com.myapp.config.DatabaseConfig;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -8,36 +10,47 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 /**
- * Database Connection Manager
- * Handles database connection pooling and initialization
+ * Enterprise Database Connection Pool Manager
+ * Powered by HikariCP for high-performance concurrent database operations.
  */
 public class DatabaseConnection {
-    private static Connection connection = null;
+    private static HikariDataSource dataSource = null;
     private static boolean initialized = false;
 
     /**
-     * Get database connection (creates if doesn't exist)
+     * Initialize HikariCP DataSource Pool
+     */
+    private static synchronized void initializeDataSource() {
+        if (dataSource == null || dataSource.isClosed()) {
+            HikariConfig config = new HikariConfig();
+            config.setJdbcUrl(DatabaseConfig.getUrl());
+            config.setUsername(DatabaseConfig.getUsername());
+            config.setPassword(DatabaseConfig.getPassword());
+            config.setDriverClassName("com.mysql.cj.jdbc.Driver");
+
+            // Pool Optimization Settings
+            config.setMaximumPoolSize(15);
+            config.setMinimumIdle(3);
+            config.setIdleTimeout(30000); // 30 seconds
+            config.setConnectionTimeout(10000); // 10 seconds
+            config.setMaxLifetime(1800000); // 30 minutes
+            config.addDataSourceProperty("cachePrepStmts", "true");
+            config.addDataSourceProperty("prepStmtCacheSize", "250");
+            config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
+
+            dataSource = new HikariDataSource(config);
+            System.out.println("✓ HikariCP Connection Pool initialized successfully!");
+        }
+    }
+
+    /**
+     * Get database connection from HikariCP pool
      */
     public static Connection getConnection() throws SQLException {
-        if (connection == null || connection.isClosed()) {
-            try {
-                // Load MySQL JDBC Driver
-                Class.forName("com.mysql.cj.jdbc.Driver");
-                
-                // Create connection
-                connection = DriverManager.getConnection(
-                    DatabaseConfig.getUrl(),
-                    DatabaseConfig.getUsername(),
-                    DatabaseConfig.getPassword()
-                );
-                
-                System.out.println("✓ Database connection established successfully!");
-                
-            } catch (ClassNotFoundException e) {
-                throw new SQLException("MySQL JDBC Driver not found: " + e.getMessage());
-            }
+        if (dataSource == null || dataSource.isClosed()) {
+            initializeDataSource();
         }
-        return connection;
+        return dataSource.getConnection();
     }
 
     /**
@@ -185,16 +198,16 @@ public class DatabaseConnection {
     }
 
     /**
-     * Close database connection
+     * Close database connection pool
      */
     public static void closeConnection() {
         try {
-            if (connection != null && !connection.isClosed()) {
-                connection.close();
-                System.out.println("✓ Database connection closed");
+            if (dataSource != null && !dataSource.isClosed()) {
+                dataSource.close();
+                System.out.println("✓ HikariCP connection pool shut down successfully");
             }
-        } catch (SQLException e) {
-            System.err.println("✗ Error closing connection: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("✗ Error closing connection pool: " + e.getMessage());
         }
     }
 
