@@ -10,6 +10,7 @@ import org.bytedeco.opencv.global.opencv_highgui;
 import org.bytedeco.opencv.global.opencv_imgproc;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -40,14 +41,21 @@ public class DeepLearningRecognizer {
         private String admissionNumber;
         private double confidence;
         private boolean recognized;
+        private Rect faceBox;
 
         public RecognitionResult(Integer studentId, String studentName, String admissionNumber, 
                                 double confidence, boolean recognized) {
+            this(studentId, studentName, admissionNumber, confidence, recognized, null);
+        }
+
+        public RecognitionResult(Integer studentId, String studentName, String admissionNumber, 
+                                double confidence, boolean recognized, Rect faceBox) {
             this.studentId = studentId;
             this.studentName = studentName;
             this.admissionNumber = admissionNumber;
             this.confidence = confidence;
             this.recognized = recognized;
+            this.faceBox = faceBox;
         }
 
         public Integer getStudentId() { return studentId; }
@@ -55,6 +63,7 @@ public class DeepLearningRecognizer {
         public String getAdmissionNumber() { return admissionNumber; }
         public double getConfidence() { return confidence; }
         public boolean isRecognized() { return recognized; }
+        public Rect getFaceBox() { return faceBox; }
 
         @Override
         public String toString() {
@@ -67,16 +76,57 @@ public class DeepLearningRecognizer {
         }
     }
 
+    public DNNFaceDetector getFaceDetector() { return faceDetector; }
+    public FaceNetEmbeddingGenerator getEmbeddingGenerator() { return embeddingGenerator; }
+
     public DeepLearningRecognizer() throws Exception {
         this.faceDetector = new DNNFaceDetector();
         this.embeddingGenerator = new FaceNetEmbeddingGenerator();
         this.embeddingDAO = new FaceEmbeddingDAO();
         this.studentDAO = new StudentDAO();
         this.recognitionLogDAO = new RecognitionLogDAO();
+        // Warm up vector index cache
+        VectorIndexCache.getInstance().initialize();
     }
 
     /**
-     * Recognize a face from an image
+     * Recognize all faces in an image (Multi-Subject Batch Processing)
+     */
+    public List<RecognitionResult> recognizeAllFaces(Mat image) {
+        List<RecognitionResult> results = new ArrayList<>();
+        if (image == null || image.empty()) {
+            return results;
+        }
+
+        List<Rect> faces = faceDetector.detectFaces(image);
+        for (Rect faceRect : faces) {
+            try {
+                Mat faceROI = new Mat(image, faceRect);
+                LivenessDetector.LivenessResult liveness = LivenessDetector.evaluateLiveness(faceROI);
+                
+                if (!liveness.isLive()) {
+                    faceROI.close();
+                    logRecognition(null, 0.0f, RecognitionLogDAO.RecognitionResult.FAILED, liveness.getReason());
+                    results.add(new RecognitionResult(null, "Spoof Detected", null, 0.0, false));
+                    continue;
+                }
+
+                float[] queryEmbedding = embeddingGenerator.generateEmbedding(faceROI);
+                faceROI.close();
+
+                if (queryEmbedding != null) {
+                    RecognitionResult res = matchEmbedding(queryEmbedding);
+                    results.add(res);
+                }
+            } catch (Exception e) {
+                System.err.println("Error processing individual face ROI: " + e.getMessage());
+            }
+        }
+        return results;
+    }
+
+    /**
+     * Recognize a face from an image with liveness checking
      */
     public RecognitionResult recognize(Mat image) {
         try {
@@ -91,6 +141,15 @@ public class DeepLearningRecognizer {
             // Extract face region
             Mat faceROI = new Mat(image, faceRect);
 
+            // Anti-spoofing / liveness check
+            LivenessDetector.LivenessResult liveness = LivenessDetector.evaluateLiveness(faceROI);
+            if (!liveness.isLive()) {
+                faceROI.close();
+                logRecognition(null, 0.0f, RecognitionLogDAO.RecognitionResult.FAILED, liveness.getReason());
+                System.err.println("⚠️ Anti-Spoof Warning: " + liveness.getReason());
+                return new RecognitionResult(null, null, null, 0.0, false);
+            }
+
             // Generate embedding
             float[] queryEmbedding = embeddingGenerator.generateEmbedding(faceROI);
             faceROI.close();
@@ -101,8 +160,8 @@ public class DeepLearningRecognizer {
                 return new RecognitionResult(null, null, null, 0.0, false);
             }
 
-            // Match against stored embeddings
-            return matchEmbedding(queryEmbedding);
+            // Match against stored embeddings via in-memory VectorIndexCache
+            return matchEmbedding(queryEmbedding, faceRect);
 
         } catch (Exception e) {
             System.err.println("Error during recognition: " + e.getMessage());
@@ -111,75 +170,35 @@ public class DeepLearningRecognizer {
     }
 
     /**
-     * Match an embedding against all stored embeddings
+     * Match an embedding against cached vector index
      */
-    private RecognitionResult matchEmbedding(float[] queryEmbedding) throws SQLException {
-        // Get all embeddings from database
-        Map<Integer, List<float[]>> allEmbeddings = embeddingDAO.getAllEmbeddings();
+    private RecognitionResult matchEmbedding(float[] queryEmbedding, Rect faceBox) throws SQLException {
+        VectorIndexCache.MatchResult match = VectorIndexCache.getInstance()
+                .findBestMatch(queryEmbedding, RECOGNITION_THRESHOLD);
 
-        if (allEmbeddings.isEmpty()) {
-            logRecognition(null, 0.0f, RecognitionLogDAO.RecognitionResult.UNKNOWN, 
-                         "No embeddings in database");
-            return new RecognitionResult(null, null, null, 0.0, false);
-        }
-
-        int bestMatchStudentId = -1;
-        double bestSimilarity = -1.0;
-
-        // Compare with each student's embeddings
-        for (Map.Entry<Integer, List<float[]>> entry : allEmbeddings.entrySet()) {
-            int studentId = entry.getKey();
-            List<float[]> studentEmbeddings = entry.getValue();
-
-            // Calculate average similarity with this student's embeddings
-            double avgSimilarity = 0.0;
-            int validComparisons = 0;
-
-            for (float[] storedEmbedding : studentEmbeddings) {
-                double similarity = FaceNetEmbeddingGenerator.calculateSimilarity(
-                    queryEmbedding, storedEmbedding);
-                
-                if (similarity >= 0) {
-                    avgSimilarity += similarity;
-                    validComparisons++;
-                }
-            }
-
-            if (validComparisons > 0) {
-                avgSimilarity /= validComparisons;
-
-                if (avgSimilarity > bestSimilarity) {
-                    bestSimilarity = avgSimilarity;
-                    bestMatchStudentId = studentId;
-                }
-            }
-        }
-
-        // Check if best match meets threshold
-        if (bestSimilarity >= RECOGNITION_THRESHOLD && bestMatchStudentId != -1) {
-            // Get student details
-            Student student = studentDAO.getStudentById(bestMatchStudentId);
-            
+        if (match.getStudentId() != -1) {
+            Student student = studentDAO.getStudentById(match.getStudentId());
             if (student != null && student.isActive()) {
-                logRecognition(bestMatchStudentId, (float) bestSimilarity, 
+                logRecognition(student.getStudentId(), (float) match.getSimilarity(), 
                              RecognitionLogDAO.RecognitionResult.SUCCESS, 
-                             "Successfully recognized");
+                             "Successfully recognized via VectorIndexCache");
                 
                 return new RecognitionResult(
                     student.getStudentId(),
                     student.getFullName(),
                     student.getAdmissionNumber(),
-                    bestSimilarity,
-                    true
+                    match.getSimilarity(),
+                    true,
+                    faceBox
                 );
             }
         }
 
         // No match found
-        logRecognition(null, (float) bestSimilarity, 
+        logRecognition(null, (float) match.getSimilarity(), 
                      RecognitionLogDAO.RecognitionResult.UNKNOWN, 
                      "Confidence below threshold");
-        return new RecognitionResult(null, null, null, bestSimilarity, false);
+        return new RecognitionResult(null, null, null, match.getSimilarity(), false, faceBox);
     }
 
     /**
