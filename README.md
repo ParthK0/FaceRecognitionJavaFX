@@ -23,7 +23,7 @@
 
 ## 🔍 Overview
 
-The **Facial Recognition Based Smart Attendance System** is a comprehensive Java desktop application that automates attendance tracking using advanced computer vision and deep learning techniques. Built with a modern Swing GUI, it provides an intuitive interface for managing students, capturing face data, training recognition models, and marking attendance automatically.
+The **Facial Recogn ition Based Smart Attendance System** is a comprehensive Java desktop application that automates attendance tracking using advanced computer vision and deep learning techniques. Built with a modern Swing GUI, it provides an intuitive interface for managing students, capturing face data, training recognition models, and marking attendance automatically.
 
 ### Key Capabilities:
 - **Face Detection**: Uses DNN-based Caffe model (300x300 SSD) for accurate face detection
