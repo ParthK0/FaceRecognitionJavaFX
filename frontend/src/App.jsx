@@ -2,23 +2,37 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import DashboardView from './components/dashboard/DashboardView';
 import CameraView from './components/camera/CameraView';
 import StudentsView from './components/students/StudentsView';
 import ReportsView from './components/reports/ReportsView';
+import LandingView from './components/landing/LandingView';
 import RegisterStudentModal from './components/modals/RegisterStudentModal';
+import RegisterCollegeModal from './components/modals/RegisterCollegeModal';
+import StudentPortalModal from './components/modals/StudentPortalModal';
+import PortalSelectorModal from './components/modals/PortalSelectorModal';
 import AuthModal from './components/modals/AuthModal';
+import StudentDashboard from './components/student/StudentDashboard';
+import CollegePortal from './components/college/CollegePortal';
 import { api, createWebSocketClient } from './services/api';
 
 function MainApp() {
   const toast = useToast();
   const { isAuthenticated, openAuth } = useAuth();
 
+  // Primary Platform Mode: 'landing' | 'app' | 'student-portal' | 'college-portal'
+  const [viewMode, setViewMode] = useState('landing');
+
+  // Navigation & Workspace State
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isRegisterCollegeOpen, setIsRegisterCollegeOpen] = useState(false);
+  const [isStudentPortalOpen, setIsStudentPortalOpen] = useState(false);
+  const [isPortalSelectorOpen, setIsPortalSelectorOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
@@ -144,88 +158,143 @@ function MainApp() {
   };
 
   return (
-    <div className="app-container">
-      {/* Sidebar Navigation Drawer */}
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        isMobileOpen={isMobileNavOpen}
-        onCloseMobile={() => setIsMobileNavOpen(false)}
-        vectorEngine={stats.vectorIndexEngine}
-      />
-
-      {/* Main Content Workspace */}
-      <main className="main-content" id="main-content">
-        <Header
-          activeTab={activeTab}
-          onOpenMobileMenu={() => setIsMobileNavOpen(true)}
-          onOpenRegisterStudent={handleOpenRegisterStudent}
-          onExportCsv={handleExportCsv}
-          isOnline={isOnline}
-          isExporting={isExporting}
+    <>
+      {/* VIEW MODE 1: Public SaaS Landing Page */}
+      {viewMode === 'landing' ? (
+        <LandingView
+          onLaunchApp={() => setViewMode('app')}
+          onOpenRegisterCollege={() => setIsRegisterCollegeOpen(true)}
+          onOpenStudentPortal={() => setViewMode('student-portal')}
+          onOpenCollegePortal={() => setViewMode('college-portal')}
+          onOpenPortalSelector={() => setIsPortalSelectorOpen(true)}
+          onOpenAuth={openAuth}
         />
+      ) : viewMode === 'student-portal' ? (
+        /* VIEW MODE 2: Student Self-Service Workspace */
+        <StudentDashboard
+          onNavigateHome={() => setViewMode('landing')}
+          onNavigateApp={() => setViewMode('app')}
+        />
+      ) : viewMode === 'college-portal' ? (
+        /* VIEW MODE 3: College Multi-Tenant Administration Portal */
+        <CollegePortal
+          onNavigateHome={() => setViewMode('landing')}
+          onNavigateApp={() => setViewMode('app')}
+          onOpenRegisterCollege={() => setIsRegisterCollegeOpen(true)}
+        />
+      ) : (
+        /* VIEW MODE 4: Live Kiosk & Operating Workspace */
+        <div className="app-container">
+          {/* Sidebar Navigation Drawer */}
+          <Sidebar
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            isMobileOpen={isMobileNavOpen}
+            onCloseMobile={() => setIsMobileNavOpen(false)}
+            vectorEngine={stats.vectorIndexEngine}
+            onNavigateHome={() => setViewMode('landing')}
+            onOpenPortalSelector={() => setIsPortalSelectorOpen(true)}
+            onOpenStudentPortal={() => setViewMode('student-portal')}
+            onOpenCollegePortal={() => setViewMode('college-portal')}
+          />
 
-        {/* Persistent Reconnection Banner when Disconnected */}
-        {!isOnline && (
-          <div className="reconnection-banner" role="alert" aria-live="assertive">
-            <AlertTriangle size={15} />
-            <span>Disconnected from AetherFace Cloud API — Automated reconnection active.</span>
-          </div>
-        )}
-
-        <div className="content-body">
-          {activeTab === 'dashboard' && (
-            <DashboardView
-              stats={stats}
-              attendanceLogs={attendanceLogs}
-              onNavigateCamera={() => setActiveTab('camera')}
-            />
-          )}
-
-          {activeTab === 'camera' && (
-            <CameraView
-              recentMatches={attendanceLogs}
-              onMatchRecorded={() => {
-                fetchData();
-              }}
-            />
-          )}
-
-          {activeTab === 'students' && (
-            <StudentsView
-              students={students}
+          {/* Main Content Workspace */}
+          <main className="main-content" id="main-content">
+            <Header
+              activeTab={activeTab}
+              onOpenMobileMenu={() => setIsMobileNavOpen(true)}
               onOpenRegisterStudent={handleOpenRegisterStudent}
-            />
-          )}
-
-          {activeTab === 'reports' && (
-            <ReportsView
-              attendanceLogs={attendanceLogs}
               onExportCsv={handleExportCsv}
+              isOnline={isOnline}
               isExporting={isExporting}
+              onNavigateHome={() => setViewMode('landing')}
             />
-          )}
-        </div>
-      </main>
 
-      {/* Dialog Modals */}
+            {/* Persistent Reconnection Banner when Disconnected */}
+            {!isOnline && (
+              <div className="reconnection-banner" role="alert" aria-live="assertive">
+                <AlertTriangle size={15} />
+                <span>Disconnected from AetherFace Cloud API — Automated reconnection active.</span>
+              </div>
+            )}
+
+            <div className="content-body">
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  stats={stats}
+                  attendanceLogs={attendanceLogs}
+                  onNavigateCamera={() => setActiveTab('camera')}
+                />
+              )}
+
+              {activeTab === 'camera' && (
+                <CameraView
+                  recentMatches={attendanceLogs}
+                  onMatchRecorded={() => {
+                    fetchData();
+                  }}
+                />
+              )}
+
+              {activeTab === 'students' && (
+                <StudentsView
+                  students={students}
+                  onOpenRegisterStudent={handleOpenRegisterStudent}
+                />
+              )}
+
+              {activeTab === 'reports' && (
+                <ReportsView
+                  attendanceLogs={attendanceLogs}
+                  onExportCsv={handleExportCsv}
+                  isExporting={isExporting}
+                />
+              )}
+            </div>
+          </main>
+        </div>
+      )}
+
+      {/* Global Modals Accessible from both Landing and App modes */}
       <RegisterStudentModal
         isOpen={isRegisterModalOpen}
         onClose={() => setIsRegisterModalOpen(false)}
         onStudentRegistered={fetchData}
       />
 
+      <RegisterCollegeModal
+        isOpen={isRegisterCollegeOpen}
+        onClose={() => setIsRegisterCollegeOpen(false)}
+        onLaunchWorkspace={() => setViewMode('college-portal')}
+      />
+
+      <StudentPortalModal
+        isOpen={isStudentPortalOpen}
+        onClose={() => setIsStudentPortalOpen(false)}
+      />
+
+      <PortalSelectorModal
+        isOpen={isPortalSelectorOpen}
+        onClose={() => setIsPortalSelectorOpen(false)}
+        onSelectCollegeAdmin={() => setViewMode('college-portal')}
+        onOpenRegisterCollege={() => setIsRegisterCollegeOpen(true)}
+        onOpenStudentPortal={() => setViewMode('student-portal')}
+        onOpenAuth={openAuth}
+      />
+
       <AuthModal />
-    </div>
+    </>
   );
 }
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <MainApp />
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MainApp />
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

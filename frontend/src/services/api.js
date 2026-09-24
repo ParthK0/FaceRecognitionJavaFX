@@ -101,6 +101,121 @@ export const api = {
       document.body.removeChild(a);
     }
   },
+
+  // Student Self-Service Portal
+  portal: {
+    lookupStudent: (rollNumber) =>
+      request(`/portal/student/${encodeURIComponent(rollNumber)}`),
+
+    getAttendanceHistory: (studentId, { startDate, endDate, page = 0, size = 15 } = {}) => {
+      const params = new URLSearchParams({ page, size });
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      return request(`/portal/student/${studentId}/attendance?${params.toString()}`);
+    },
+
+    getAttendanceSummary: (studentId) =>
+      request(`/portal/student/${studentId}/attendance/summary`),
+
+    getHeatmapData: (studentId, year = new Date().getFullYear()) =>
+      request(`/portal/student/${studentId}/attendance/heatmap?year=${year}`),
+
+    selfEnroll: (enrollData) =>
+      request('/portal/enroll', {
+        method: 'POST',
+        body: JSON.stringify(enrollData),
+      }),
+
+    submitLeaveRequest: (studentId, leaveData) =>
+      request(`/portal/student/${studentId}/leave`, {
+        method: 'POST',
+        body: JSON.stringify(leaveData),
+      }),
+
+    getLeaveRequests: (studentId) =>
+      request(`/portal/student/${studentId}/leave`),
+  },
+
+  // College Multi-Tenant Administration Portal
+  college: {
+    register: (collegeData) =>
+      request('/college/register', {
+        method: 'POST',
+        body: JSON.stringify(collegeData),
+      }),
+
+    login: (identifier, password) =>
+      request('/college/login', {
+        method: 'POST',
+        body: JSON.stringify({ identifier, password }),
+      }),
+
+    getDashboard: (collegeId) =>
+      request(`/college/${collegeId}/dashboard`),
+
+    getStudents: (collegeId, { query, page = 0, size = 15 } = {}) => {
+      const params = new URLSearchParams({ page, size });
+      if (query) params.set('query', query);
+      return request(`/college/${collegeId}/students?${params.toString()}`);
+    },
+
+    addStudent: (collegeId, studentData) =>
+      request(`/college/${collegeId}/students`, {
+        method: 'POST',
+        body: JSON.stringify(studentData),
+      }),
+
+    bulkImportStudents: (collegeId, rows) =>
+      request(`/college/${collegeId}/students/bulk-import`, {
+        method: 'POST',
+        body: JSON.stringify(rows),
+      }),
+
+    deleteStudent: (collegeId, studentId) =>
+      request(`/college/${collegeId}/students/${studentId}`, {
+        method: 'DELETE',
+      }),
+
+    getDepartments: (collegeId) =>
+      request(`/college/${collegeId}/departments`),
+
+    addDepartment: (collegeId, deptData) =>
+      request(`/college/${collegeId}/departments`, {
+        method: 'POST',
+        body: JSON.stringify(deptData),
+      }),
+
+    updateDepartment: (collegeId, deptId, deptData) =>
+      request(`/college/${collegeId}/departments/${deptId}`, {
+        method: 'PUT',
+        body: JSON.stringify(deptData),
+      }),
+
+    deleteDepartment: (collegeId, deptId) =>
+      request(`/college/${collegeId}/departments/${deptId}`, {
+        method: 'DELETE',
+      }),
+
+    getFaculty: (collegeId) =>
+      request(`/college/${collegeId}/faculty`),
+
+    addFaculty: (collegeId, facultyData) =>
+      request(`/college/${collegeId}/faculty`, {
+        method: 'POST',
+        body: JSON.stringify(facultyData),
+      }),
+
+    deleteFaculty: (collegeId, facId) =>
+      request(`/college/${collegeId}/faculty/${facId}`, {
+        method: 'DELETE',
+      }),
+
+    updateSettings: (collegeId, settings) =>
+      request(`/college/${collegeId}/settings`, {
+        method: 'PUT',
+        body: JSON.stringify(settings),
+      }),
+  },
 };
 
 /**

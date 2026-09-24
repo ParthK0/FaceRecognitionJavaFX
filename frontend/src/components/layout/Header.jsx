@@ -8,9 +8,12 @@ import {
   User,
   Shield,
   Wifi,
-  WifiOff
+  WifiOff,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function Header({
   activeTab,
@@ -18,9 +21,11 @@ export default function Header({
   onOpenRegisterStudent,
   onExportCsv,
   isOnline,
-  isExporting
+  isExporting,
+  onNavigateHome
 }) {
   const { user, isAuthenticated, logout, openAuth } = useAuth();
+  const { toggleTheme, isDark } = useTheme();
 
   const titles = {
     dashboard: {
@@ -61,6 +66,30 @@ export default function Header({
       </div>
 
       <div className="header-actions">
+        {/* Back to Homepage Button */}
+        {onNavigateHome && (
+          <button
+            className="btn btn-secondary"
+            onClick={onNavigateHome}
+            title="Return to Public SaaS Landing Page"
+            aria-label="Return to Public Homepage"
+          >
+            <span>Home</span>
+          </button>
+        )}
+
+        {/* Theme Toggle Button */}
+        <button
+          className="btn btn-secondary"
+          onClick={toggleTheme}
+          title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+          aria-label="Toggle visual theme"
+          style={{ padding: '8px 12px' }}
+        >
+          {isDark ? <Sun size={15} color="#f59e0b" /> : <Moon size={15} color="#0284c7" />}
+          <span style={{ fontSize: '12px' }}>{isDark ? 'Light' : 'Dark'}</span>
+        </button>
+
         {/* Connection Status Badge */}
         <div className={`connection-pill ${isOnline ? 'online' : 'offline'}`} title={isOnline ? 'Connected to backend' : 'Backend is unreachable'}>
           {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
