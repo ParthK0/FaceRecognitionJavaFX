@@ -1,0 +1,37 @@
+server:
+  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/xml,text/plain,application/javascript,text/css
+
+spring:
+  application:
+    name: aetherface-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/attendance_system}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres123}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+# Application Security & Biometrics
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:aetherface_enterprise_super_secret_jwt_key_2026_minimum_32_characters}
+    jwt-expiration-ms: 86400000 # 24 hours
+  biometric:
+    master-key: ${BIOMETRIC_MASTER_KEY:FaceRecognitionEnterpriseKey2026}
+    similarity-threshold: 0.65
+    vector-dimension: 512

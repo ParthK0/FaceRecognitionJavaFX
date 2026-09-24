@@ -1,0 +1,61 @@
+services:
+  # =======================================================
+  # 1. PostgreSQL with pgvector (High-performance Vector DB)
+  # =======================================================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: aetherface-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-attendance_system}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-pgvector.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-attendance_system}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # =======================================================
+  # 2. Modern Spring Boot 3 Backend API (Java 21 LTS)
+  # =======================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aetherface-backend
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-attendance_system}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres123}
+      JWT_SECRET: ${JWT_SECRET:-aetherface_enterprise_super_secret_jwt_key_2026_minimum_32_characters}
+      BIOMETRIC_MASTER_KEY: ${BIOMETRIC_MASTER_KEY:-FaceRecognitionEnterpriseKey2026}
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+
+  # =======================================================
+  # 3. Modern React + Vite Frontend (TailwindCSS + WebRTC)
+  # =======================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aetherface-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
