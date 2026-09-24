@@ -22,6 +22,17 @@ let capturedSnapshots = [];
 let frameTimes = [];
 let lastInferenceLatency = 0;
 
+// Security Sanitizer
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
     initCameraControls();
@@ -109,11 +120,11 @@ function renderRecentAttendanceTable(records) {
 
     tbody.innerHTML = records.slice(0, 5).map(r => `
         <tr>
-            <td><strong>${r.studentName}</strong></td>
-            <td>${r.course}</td>
-            <td>${r.time}</td>
+            <td><strong>${escapeHtml(r.studentName)}</strong></td>
+            <td>${escapeHtml(r.course)}</td>
+            <td>${escapeHtml(r.time)}</td>
             <td><span class="badge badge-info"><i data-lucide="shield-check"></i> VectorCache</span></td>
-            <td><span class="badge badge-success">${r.status}</span></td>
+            <td><span class="badge badge-success">${escapeHtml(r.status)}</span></td>
         </tr>
     `).join('');
 
@@ -141,11 +152,11 @@ function renderStudentTable(students) {
 
     tbody.innerHTML = students.map(s => `
         <tr>
-            <td>#${s.id}</td>
-            <td><strong>${s.name}</strong></td>
-            <td><code>${s.rollNo}</code></td>
-            <td>${s.course}</td>
-            <td><span class="badge badge-success">${s.status}</span></td>
+            <td>#${escapeHtml(s.id)}</td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td><code>${escapeHtml(s.rollNo)}</code></td>
+            <td>${escapeHtml(s.course)}</td>
+            <td><span class="badge badge-success">${escapeHtml(s.status)}</span></td>
         </tr>
     `).join('');
 
@@ -188,11 +199,11 @@ async function loadReportsData() {
 
         tbody.innerHTML = allReports.map(r => `
             <tr>
-                <td>#${r.id}</td>
-                <td><strong>${r.studentName}</strong></td>
-                <td>${r.course}</td>
-                <td>${r.time}</td>
-                <td><span class="badge badge-success">${r.status}</span></td>
+                <td>#${escapeHtml(r.id)}</td>
+                <td><strong>${escapeHtml(r.studentName)}</strong></td>
+                <td>${escapeHtml(r.course)}</td>
+                <td>${escapeHtml(r.time)}</td>
+                <td><span class="badge badge-success">${escapeHtml(r.status)}</span></td>
             </tr>
         `).join('');
     } catch (err) {

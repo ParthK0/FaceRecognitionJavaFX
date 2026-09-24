@@ -67,10 +67,19 @@ public class DatabaseConfig {
     /**
      * Get database connection URL
      */
-    public static String getUrl() {
-        String host = properties.getProperty("db.host", DEFAULT_HOST);
-        String port = properties.getProperty("db.port", DEFAULT_PORT);
-        String database = properties.getProperty("db.database", DEFAULT_DATABASE);
+     public static String getUrl() {
+        String envHost = System.getenv("DB_HOST");
+        String host = (envHost != null && !envHost.trim().isEmpty()) ? envHost : properties.getProperty("db.host", DEFAULT_HOST);
+
+        String envPort = System.getenv("DB_PORT");
+        String port = (envPort != null && !envPort.trim().isEmpty()) ? envPort : properties.getProperty("db.port", DEFAULT_PORT);
+
+        String envDb = System.getenv("DB_NAME");
+        if (envDb == null || envDb.trim().isEmpty()) {
+            envDb = System.getenv("DB_DATABASE");
+        }
+        String database = (envDb != null && !envDb.trim().isEmpty()) ? envDb : properties.getProperty("db.database", DEFAULT_DATABASE);
+
         String useSSL = properties.getProperty("db.useSSL", DEFAULT_USE_SSL);
         String autoReconnect = properties.getProperty("db.autoReconnect", DEFAULT_AUTO_RECONNECT);
         String allowPublicKeyRetrieval = properties.getProperty("db.allowPublicKeyRetrieval", "true");
@@ -91,10 +100,13 @@ public class DatabaseConfig {
     }
 
     /**
-     * Get database password (environment variable DB_PASS takes precedence)
+     * Get database password (environment variable DB_PASSWORD / DB_PASS takes precedence)
      */
     public static String getPassword() {
-        String envPass = System.getenv("DB_PASS");
+        String envPass = System.getenv("DB_PASSWORD");
+        if (envPass == null || envPass.trim().isEmpty()) {
+            envPass = System.getenv("DB_PASS");
+        }
         if (envPass != null) {
             return envPass;
         }
