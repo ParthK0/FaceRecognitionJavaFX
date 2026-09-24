@@ -19,15 +19,17 @@ public class JwtUtil {
     public JwtUtil(
             @Value("${app.security.jwt-secret}") String secret,
             @Value("${app.security.jwt-expiration-ms:86400000}") long expirationMs) {
-        // Ensure key is at least 256 bits (32 bytes)
+        if (secret == null || secret.trim().isEmpty()) {
+            throw new IllegalArgumentException("CRITICAL SECURITY ERROR: JWT secret is not configured.");
+        }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
-            byte[] padded = new byte[32];
-            System.arraycopy(keyBytes, 0, padded, 0, Math.min(keyBytes.length, 32));
-            this.key = Keys.hmacShaKeyFor(padded);
-        } else {
-            this.key = Keys.hmacShaKeyFor(keyBytes);
+            throw new IllegalArgumentException(
+                    "CRITICAL SECURITY ERROR: JWT secret must be at least 256 bits (32 bytes/characters). " +
+                    "Current key length is " + keyBytes.length + " bytes. Zero-padding has been disabled for cryptographic integrity."
+            );
         }
+        this.key = Keys.hmacShaKeyFor(keyBytes);
         this.expirationMs = expirationMs;
     }
 

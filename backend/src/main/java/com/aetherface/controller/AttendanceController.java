@@ -1,14 +1,18 @@
 package com.aetherface.controller;
 
+import com.aetherface.dto.AttendanceResponse;
 import com.aetherface.entity.Attendance;
 import com.aetherface.service.AttendanceService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
@@ -21,27 +25,21 @@ public class AttendanceController {
     }
 
     @GetMapping("/attendance")
-    public ResponseEntity<List<Map<String, Object>>> getAttendance() {
+    public ResponseEntity<List<AttendanceResponse>> getAttendance() {
         List<Attendance> records = attendanceService.getRecentAttendance();
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (Attendance a : records) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", a.getAttendanceId());
-            map.put("studentName", a.getStudent().getFullName());
-            map.put("rollNo", a.getStudent().getRollNumber());
-            map.put("course", a.getCourse() != null ? a.getCourse().getCourseName() : "General");
-            map.put("time", a.getAttendanceTime() != null ? a.getAttendanceTime().toString() : "");
-            map.put("date", a.getAttendanceDate() != null ? a.getAttendanceDate().toString() : "");
-            map.put("confidence", a.getConfidenceScore());
-            map.put("status", a.getStatus());
-            result.add(map);
-        }
+        List<AttendanceResponse> result = records.stream()
+                .map(AttendanceResponse::fromEntity)
+                .collect(Collectors.toList());
+
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/export/csv")
-    public ResponseEntity<byte[]> exportCsv() {
-        String csv = attendanceService.generateAttendanceCsv();
+    public ResponseEntity<byte[]> exportCsv(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+
+        String csv = attendanceService.generateAttendanceCsv(startDate, endDate);
         byte[] bytes = csv.getBytes(StandardCharsets.UTF_8);
 
         return ResponseEntity.ok()

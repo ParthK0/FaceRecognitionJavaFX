@@ -19,7 +19,7 @@ public class StatsController {
     }
 
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getStats() {
+    public ResponseEntity<com.aetherface.dto.StatsResponse> getStats() {
         return ResponseEntity.ok(attendanceService.getSystemStats());
     }
 

@@ -17,18 +17,28 @@ public class StudentService {
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
     private final FaceEmbeddingRepository embeddingRepository;
+    private final BiometricSecurityService biometricSecurityService;
 
     public StudentService(
             StudentRepository studentRepository,
             CourseRepository courseRepository,
-            FaceEmbeddingRepository embeddingRepository) {
+            FaceEmbeddingRepository embeddingRepository,
+            BiometricSecurityService biometricSecurityService) {
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
         this.embeddingRepository = embeddingRepository;
+        this.biometricSecurityService = biometricSecurityService;
     }
 
     public List<Student> getAllActiveStudents() {
         return studentRepository.findByActiveTrue();
+    }
+
+    public org.springframework.data.domain.Page<Student> getActiveStudentsPaginated(String search, org.springframework.data.domain.Pageable pageable) {
+        if (search != null && !search.trim().isEmpty()) {
+            return studentRepository.searchActiveStudents(search.trim(), pageable);
+        }
+        return studentRepository.findByActiveTrue(pageable);
     }
 
     public Student getStudentById(Integer id) {
@@ -70,9 +80,12 @@ public class StudentService {
 
         Student savedStudent = studentRepository.save(student);
 
-        // Save embeddings for vector similarity search
+        // Save embeddings for vector similarity search with AES-256-GCM encrypted vault backup
         if (vectorStrings != null && !vectorStrings.isEmpty()) {
             for (String vecStr : vectorStrings) {
+                biometricSecurityService.validateVectorIntegrity(vecStr, 512);
+                byte[] encryptedVault = biometricSecurityService.encryptVectorString(vecStr);
+
                 FaceEmbedding embedding = new FaceEmbedding(
                         savedStudent,
                         vecStr,
@@ -80,6 +93,7 @@ public class StudentService {
                         512
                 );
                 embedding.setQualityScore(0.98f);
+                embedding.setEncryptedVaultData(encryptedVault);
                 embeddingRepository.save(embedding);
             }
         }

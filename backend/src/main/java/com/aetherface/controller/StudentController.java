@@ -1,11 +1,17 @@
 package com.aetherface.controller;
 
+import com.aetherface.dto.StudentRequest;
+import com.aetherface.dto.StudentResponse;
 import com.aetherface.entity.Student;
 import com.aetherface.service.StudentService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/students")
@@ -18,56 +24,48 @@ public class StudentController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Map<String, Object>>> getAllStudents() {
-        List<Student> students = studentService.getAllActiveStudents();
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (Student s : students) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", s.getStudentId());
-            map.put("name", s.getFullName());
-            map.put("rollNo", s.getRollNumber());
-            map.put("admissionNo", s.getAdmissionNumber());
-            map.put("course", s.getCourse() != null ? s.getCourse().getCourseName() : "General");
-            map.put("status", s.getActive() ? "Active" : "Inactive");
-            result.add(map);
+    public ResponseEntity<List<StudentResponse>> getAllStudents(
+            @RequestParam(required = false) String search) {
+        List<Student> students;
+        if (search != null && !search.trim().isEmpty()) {
+            students = studentService.getActiveStudentsPaginated(
+                    search.trim(),
+                    org.springframework.data.domain.PageRequest.of(0, 100)
+            ).getContent();
+        } else {
+            students = studentService.getAllActiveStudents();
         }
+
+        List<StudentResponse> result = students.stream()
+                .map(StudentResponse::fromEntity)
+                .collect(Collectors.toList());
+
         return ResponseEntity.ok(result);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerStudent(@RequestBody Map<String, Object> payload) {
-        try {
-            String name = (String) payload.get("name");
-            String rollNo = (String) payload.get("rollNo");
-            String admissionNo = (String) payload.get("admissionNo");
-            if (admissionNo == null || admissionNo.trim().isEmpty()) {
-                admissionNo = "ADM-" + rollNo;
-            }
-            String email = (String) payload.get("email");
-            String phone = (String) payload.get("phone");
-
-            @SuppressWarnings("unchecked")
-            List<String> vectors = (List<String>) payload.get("vectors");
-
-            Student student = studentService.registerStudent(
-                    admissionNo,
-                    rollNo,
-                    name,
-                    null,
-                    1,
-                    "2025-2026",
-                    email,
-                    phone,
-                    vectors
-            );
-
-            return ResponseEntity.ok(Map.of(
-                    "status", "SUCCESS",
-                    "studentId", student.getStudentId(),
-                    "name", student.getFullName()
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    public ResponseEntity<com.aetherface.dto.StudentRegistrationResponse> registerStudent(@Valid @RequestBody StudentRequest payload) {
+        String admissionNo = payload.getAdmissionNo();
+        if (admissionNo == null || admissionNo.trim().isEmpty()) {
+            admissionNo = "ADM-" + payload.getRollNo();
         }
+
+        Student student = studentService.registerStudent(
+                admissionNo,
+                payload.getRollNo(),
+                payload.getName(),
+                payload.getCourseId(),
+                payload.getSemester(),
+                payload.getAcademicYear(),
+                payload.getEmail(),
+                payload.getPhone(),
+                payload.getVectors()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(new com.aetherface.dto.StudentRegistrationResponse(
+                "SUCCESS",
+                student.getStudentId(),
+                student.getFullName()
+        ));
     }
 }

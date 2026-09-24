@@ -86,33 +86,49 @@ public class AttendanceService {
     }
 
     public List<Attendance> getTodayAttendance() {
-        return attendanceRepository.findByAttendanceDateOrderByAttendanceTimeDesc(LocalDate.now());
+        return attendanceRepository.findByAttendanceDateWithDetails(LocalDate.now());
     }
 
     public List<Attendance> getRecentAttendance() {
-        return attendanceRepository.findTop50RecentAttendance();
+        return attendanceRepository.findRecentAttendancePaginated(
+                org.springframework.data.domain.PageRequest.of(0, 50)
+        ).getContent();
     }
 
-    public Map<String, Object> getSystemStats() {
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("totalStudents", studentRepository.countByActiveTrue());
-        stats.put("totalEmbeddings", embeddingRepository.count());
-        stats.put("attendanceToday", attendanceRepository.countByAttendanceDate(LocalDate.now()));
-        stats.put("vectorIndexEngine", "PostgreSQL pgvector (HNSW)");
-        stats.put("status", "ACTIVE");
+    private volatile CachedStats cachedStats;
+    private static final long STATS_CACHE_TTL_MS = 20_000; // 20-second TTL cache
+
+    private record CachedStats(com.aetherface.dto.StatsResponse stats, long timestamp) {}
+
+    public com.aetherface.dto.StatsResponse getSystemStats() {
+        long now = System.currentTimeMillis();
+        CachedStats current = cachedStats;
+        if (current != null && (now - current.timestamp()) < STATS_CACHE_TTL_MS) {
+            return current.stats();
+        }
+
+        com.aetherface.dto.StatsResponse stats = new com.aetherface.dto.StatsResponse(
+                studentRepository.countByActiveTrue(),
+                embeddingRepository.count(),
+                attendanceRepository.countByAttendanceDate(LocalDate.now()),
+                "PostgreSQL pgvector (HNSW)",
+                "ACTIVE"
+        );
+
+        cachedStats = new CachedStats(stats, now);
         return stats;
     }
 
-    public String generateAttendanceCsv() {
-        List<Attendance> records = getRecentAttendance();
+    public String generateAttendanceCsv(LocalDate startDate, LocalDate endDate) {
+        List<Attendance> records = attendanceRepository.findForExport(startDate, endDate);
         StringBuilder csv = new StringBuilder();
         csv.append("Attendance_ID,Student_ID,Student_Name,Roll_Number,Course,Date,Time,Status,Confidence\n");
         for (Attendance a : records) {
             csv.append(String.format("%d,%d,\"%s\",\"%s\",\"%s\",%s,%s,%s,%.2f\n",
                     a.getAttendanceId(),
-                    a.getStudent().getStudentId(),
-                    a.getStudent().getFullName().replace("\"", "\"\""),
-                    a.getStudent().getRollNumber(),
+                    a.getStudent() != null ? a.getStudent().getStudentId() : 0,
+                    a.getStudent() != null ? a.getStudent().getFullName().replace("\"", "\"\"") : "Unknown",
+                    a.getStudent() != null ? a.getStudent().getRollNumber() : "N/A",
                     a.getCourse() != null ? a.getCourse().getCourseName().replace("\"", "\"\"") : "General",
                     a.getAttendanceDate(),
                     a.getAttendanceTime(),

@@ -15,16 +15,19 @@ public class FaceRecognitionEngine {
     private final FaceEmbeddingRepository embeddingRepository;
     private final StudentRepository studentRepository;
     private final AttendanceService attendanceService;
+    private final BiometricSecurityService biometricSecurityService;
     private final float similarityThreshold;
 
     public FaceRecognitionEngine(
             FaceEmbeddingRepository embeddingRepository,
             StudentRepository studentRepository,
             AttendanceService attendanceService,
+            BiometricSecurityService biometricSecurityService,
             @Value("${app.biometric.similarity-threshold:0.65}") float similarityThreshold) {
         this.embeddingRepository = embeddingRepository;
         this.studentRepository = studentRepository;
         this.attendanceService = attendanceService;
+        this.biometricSecurityService = biometricSecurityService;
         this.similarityThreshold = similarityThreshold;
     }
 
@@ -37,6 +40,7 @@ public class FaceRecognitionEngine {
         }
 
         try {
+            biometricSecurityService.validateVectorIntegrity(targetVector, 512);
             FaceEmbeddingRepository.VectorSearchResult match = embeddingRepository.findNearestNeighbor(targetVector);
 
             if (match == null || match.getStudentId() == null) {

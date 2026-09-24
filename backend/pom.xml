@@ -19,7 +19,7 @@
     <properties>
         <java.version>21</java.version>
         <jjwt.version>0.12.5</jjwt.version>
-        <onnxruntime.version>1.18.0</onnxruntime.version>
+        <springdoc.version>2.6.0</springdoc.version>
     </properties>
 
     <dependencies>
@@ -71,11 +71,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ONNX Runtime for High-Performance Deep Learning Inference -->
+        <!-- SpringDoc OpenAPI 3 / Swagger Documentation -->
         <dependency>
-            <groupId>com.microsoft.onnxruntime</groupId>
-            <artifactId>onnxruntime</artifactId>
-            <version>${onnxruntime.version}</version>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!-- Testing -->

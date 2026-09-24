@@ -21,7 +21,7 @@ public class Student {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
-    @ManyToOne(fetch = FetchType.EAGER)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "course_id")
     private Course course;
 

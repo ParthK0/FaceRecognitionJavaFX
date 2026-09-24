@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS courses (
 CREATE TABLE IF NOT EXISTS students (
     student_id SERIAL PRIMARY KEY,
     admission_number VARCHAR(50) NOT NULL UNIQUE,
-    roll_number VARCHAR(50) NOT NULL,
+    roll_number VARCHAR(50) NOT NULL UNIQUE,
     full_name VARCHAR(100) NOT NULL,
     course_id INT REFERENCES courses(course_id) ON DELETE SET NULL,
     semester INT NOT NULL,
@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS students (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE INDEX IF NOT EXISTS idx_students_roll_number ON students (roll_number);
+
 -- Face Embeddings Table with Native 512-dim Vector Storage & HNSW Indexing
 CREATE TABLE IF NOT EXISTS face_embeddings (
     embedding_id SERIAL PRIMARY KEY,
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS face_embeddings (
     embedding_model VARCHAR(50) DEFAULT 'ArcFace-ONNX',
     embedding_dimension INT DEFAULT 512,
     quality_score FLOAT DEFAULT 0.0,
+    encrypted_vault_data BYTEA,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -62,8 +65,12 @@ CREATE TABLE IF NOT EXISTS attendance (
     verification_method VARCHAR(50) DEFAULT 'FACENET_DEEP_LEARNING',
     device_id VARCHAR(50) DEFAULT 'DEVICE_001',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (student_id, course_id, attendance_date)
+    CONSTRAINT uq_attendance_student_course_date UNIQUE NULLS NOT DISTINCT (student_id, course_id, attendance_date)
 );
+
+-- Composite Index for Fast Range and Date Queries
+CREATE INDEX IF NOT EXISTS idx_attendance_date_time
+ON attendance (attendance_date DESC, attendance_time DESC);
 
 -- Recognition Logs Table
 CREATE TABLE IF NOT EXISTS recognition_logs (

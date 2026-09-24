@@ -29,6 +29,9 @@ public class FaceEmbedding {
     @Column(name = "quality_score")
     private Float qualityScore = 0.0f;
 
+    @Column(name = "encrypted_vault_data")
+    private byte[] encryptedVaultData;
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -58,6 +61,9 @@ public class FaceEmbedding {
 
     public Float getQualityScore() { return qualityScore; }
     public void setQualityScore(Float qualityScore) { this.qualityScore = qualityScore; }
+
+    public byte[] getEncryptedVaultData() { return encryptedVaultData; }
+    public void setEncryptedVaultData(byte[] encryptedVaultData) { this.encryptedVaultData = encryptedVaultData; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
