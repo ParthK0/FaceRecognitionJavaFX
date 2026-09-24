@@ -5,14 +5,24 @@ target/
 dataset/
 trainer/
 
+# Secrets & Local Configuration
+db.properties
+.env
+*.env
+application-local.properties
+application-local.yml
+
 # Java compiled classes
 *.class
 
-# IDE
+# IDE & Editor
 .vscode/
 .idea/
 *.iml
+*.iws
+*.ipr
 
 # OS junk
 Thumbs.db
 .DS_Store
+

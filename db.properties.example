@@ -1,0 +1,19 @@
+# Database Configuration for Attendance System (Template)
+# Copy this file to 'db.properties' and fill in your actual credentials.
+# NEVER commit 'db.properties' to source control!
+
+# Database Server Configuration
+db.host=localhost
+db.port=3306
+
+# Database Name
+db.database=attendance_system
+
+# Database Credentials
+db.username=your_db_username
+db.password=your_secure_password
+
+# Connection Settings
+db.useSSL=false
+db.autoReconnect=true
+db.allowPublicKeyRetrieval=true
