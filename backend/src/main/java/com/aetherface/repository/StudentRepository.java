@@ -31,5 +31,19 @@ public interface StudentRepository extends JpaRepository<Student, Integer> {
            "LOWER(s.admissionNumber) LIKE LOWER(CONCAT('%', :query, '%')))")
     Page<Student> searchActiveStudents(@Param("query") String query, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"course", "department"})
+    List<Student> findByCollege_CollegeIdAndActiveTrue(Long collegeId);
+
+    @EntityGraph(attributePaths = {"course", "department"})
+    Page<Student> findByCollege_CollegeIdAndActiveTrue(Long collegeId, Pageable pageable);
+
+    @Query("SELECT s FROM Student s LEFT JOIN FETCH s.course c LEFT JOIN FETCH s.department d WHERE s.active = true AND s.college.collegeId = :collegeId AND " +
+           "(LOWER(s.fullName) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(s.rollNumber) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           "LOWER(s.admissionNumber) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<Student> searchCollegeStudents(@Param("collegeId") Long collegeId, @Param("query") String query, Pageable pageable);
+
+    long countByCollege_CollegeIdAndActiveTrue(Long collegeId);
+
     long countByActiveTrue();
 }

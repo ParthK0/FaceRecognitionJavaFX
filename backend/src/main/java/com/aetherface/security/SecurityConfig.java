@@ -63,6 +63,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/students/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/attendance/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/export/**").authenticated()
+                // Student Portal & College Portal Endpoints
+                .requestMatchers("/api/portal/**").permitAll()
+                .requestMatchers("/api/college/**").permitAll()
                 .anyRequest().authenticated()
             );
 

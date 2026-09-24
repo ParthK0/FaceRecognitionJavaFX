@@ -37,6 +37,14 @@ public class Student {
     @Column(name = "phone", length = 20)
     private String phone;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "college_id")
+    private College college;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id")
+    private Department department;
+
     @Column(name = "facial_data_path")
     private String facialDataPath;
 
@@ -83,6 +91,12 @@ public class Student {
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+
+    public College getCollege() { return college; }
+    public void setCollege(College college) { this.college = college; }
+
+    public Department getDepartment() { return department; }
+    public void setDepartment(Department department) { this.department = department; }
 
     public String getFacialDataPath() { return facialDataPath; }
     public void setFacialDataPath(String facialDataPath) { this.facialDataPath = facialDataPath; }
